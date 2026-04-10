@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(MyApp());
+}
+
+class Task {
+  String name;
+  String location;
+  String date;
+  bool remind;
+  String remindType;
+
+  Task({
+    required this.name,
+    required this.location,
+    required this.date,
+    required this.remind,
+    required this.remindType,
+  });
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Nhắc việc',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: HomeScreen(),
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Task> tasks = [];
+
+  void openAddScreen() async {
+    final result = await showDialog(
+      context: context,
+      builder: (_) => AddTaskDialog(),
+    );
+
+    if (result != null) {
+      setState(() => tasks.add(result));
+    }
+  }
+
+  void deleteTask(int index) {
+    setState(() => tasks.removeAt(index));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("📋 Nhắc việc"),
+        centerTitle: true,
+      ),
+      body: tasks.isEmpty
+          ? Center(
+              child: Text(
+                "Chưa có công việc nào",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+            )
+          : ListView.builder(
+              padding: EdgeInsets.all(12),
+              itemCount: tasks.length,
+              itemBuilder: (context, index) {
+                final t = tasks[index];
+                return Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 3,
+                  margin: EdgeInsets.symmetric(vertical: 8),
+                  child: ListTile(
+                    title: Text(
+                      t.name,
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text("${t.date} • ${t.location}"),
+                    trailing: IconButton(
+                      icon: Icon(Icons.delete, color: Colors.red),
+                      onPressed: () => deleteTask(index),
+                    ),
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: openAddScreen,
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddTaskDialog extends StatefulWidget {
+  @override
+  _AddTaskDialogState createState() => _AddTaskDialogState();
+}
+
+class _AddTaskDialogState extends State<AddTaskDialog> {
+  final nameCtrl = TextEditingController();
+  final locationCtrl = TextEditingController();
+
+  String date = "";
+  bool remind = false;
+  String remindType = "Chuông";
+
+  void pickDate() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+
+    if (picked != null) {
+      setState(() {
+        date = "${picked.day}/${picked.month}/${picked.year}";
+      });
+    }
+  }
+
+  void saveTask() {
+    if (nameCtrl.text.isEmpty || date.isEmpty) return;
+
+    Navigator.pop(
+      context,
+      Task(
+        name: nameCtrl.text,
+        location: locationCtrl.text,
+        date: date,
+        remind: remind,
+        remindType: remindType,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16)),
+      title: Text("Thêm công việc"),
+      content: SingleChildScrollView(
+        child: Column(
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: InputDecoration(
+                labelText: "Tên công việc",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 10),
+
+            TextField(
+              controller: locationCtrl,
+              decoration: InputDecoration(
+                labelText: "Địa điểm",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 10),
+
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    date.isEmpty ? "Chọn ngày" : date,
+                    style: TextStyle(fontSize: 16),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: pickDate,
+                  child: Text("Chọn"),
+                )
+              ],
+            ),
+
+            SwitchListTile(
+              title: Text("Nhắc việc"),
+              value: remind,
+              onChanged: (val) {
+                setState(() => remind = val);
+              },
+            ),
+
+            DropdownButtonFormField<String>(
+              value: remindType,
+              decoration: InputDecoration(
+                border: OutlineInputBorder(),
+                labelText: "Kiểu nhắc",
+              ),
+              items: ["Chuông", "Email", "Thông báo"]
+                  .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                  .toList(),
+              onChanged: (val) {
+                setState(() => remindType = val!);
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text("Hủy"),
+        ),
+        ElevatedButton(
+          onPressed: saveTask,
+          child: Text("Lưu"),
+        ),
+      ],
+    );
+  }
+}
